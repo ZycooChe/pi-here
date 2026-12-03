@@ -2,8 +2,9 @@
 # pi-here: 以“会话本地化”方式启动 Pi。
 #   1) 向 pi-session-localize.js 询问项目会话目录（位置契约的唯一真源是该脚本顶部的 SESSION_SUBDIR）
 #   2) run one alignment pass, then branch on the exit code:
-#      0 start silently / 1 warn and wait for Enter / 2 do not start
-#   3) 以 pi --session-dir <该目录> 启动
+#      0 continue / 1 warn, then continue / 2 stop without starting Pi
+#   3) 等你按一次回车，让你看清上面打了什么
+#   4) 以 pi --session-dir <该目录> 启动
 #
 # 为什么问不到目录就必须停下，而不是继续启动:
 #   空值传给 --session-dir 会被 Pi 当成“没指定”，于是安静地退回集中存储目录。
@@ -26,7 +27,8 @@
 #   - 用符号链接路径进入项目不再导致归属标签翻转: 脚本会把项目目录展开成真实位置再写归属。
 #   - 每次启动都会打一行归属对齐的数字统计（走标准错误，不会被丢弃）。Pi 用全屏模式时会先把它盖住，
 #     退出 Pi 后留在主屏上方。
-#   - 对齐没全部完成时会等你按回车（只在终端里等）。设 PI_HERE_NO_PAUSE=1 跳过确认；管道调用不会等。
+#   - 每次准备启动 Pi 前都会等你按一次回车，好让你看清上面的输出；对齐致命失败时不等，直接退出。
+#     只在终端里等，管道与脚本调用不会等。设 PI_HERE_NO_PAUSE=1 可跳过。
 #
 # 升级 Pi 后需回归: 本方案依赖 --session-dir 的语义、集中存储目录的命名规则、以及 localize 对 header.cwd 的写法假设;
 #   Pi 若改了会话格式或目录解析，先跑 localize --dry-run 与一次 pi-here 新建+改名续接验证。
@@ -59,15 +61,19 @@ case "$rc" in
   0) ;;
   1)
     echo "pi-here: warning: alignment did not fully complete; see the output above. Pi will still start, but older sessions may not be listed." >&2
-    if [ -t 0 ] && [ -z "${PI_HERE_NO_PAUSE}" ]; then
-      printf 'pi-here: press Enter to start Pi (Ctrl-C to cancel): ' >&2
-      IFS= read -r _ || true
-    fi
     ;;
   *)
     echo "pi-here: error: alignment failed; the session list may be empty. Fix the problems above, then run pi-here again." >&2
     exit 1
     ;;
 esac
+
+# Pi 用全屏模式接管终端，上面那些输出会立刻被界面盖住，只有退出后才回到主屏上方。
+# 所以每次启动前都停一下，让你有机会看清。非终端输入（管道、脚本调用）不等，避免卡住；
+# 设 PI_HERE_NO_PAUSE=1 可跳过。
+if [ -t 0 ] && [ -z "${PI_HERE_NO_PAUSE}" ]; then
+  printf 'pi-here: press Enter to start Pi (Ctrl-C to cancel): ' >&2
+  IFS= read -r _ || true
+fi
 
 exec pi --session-dir "$DIR" "$@"
