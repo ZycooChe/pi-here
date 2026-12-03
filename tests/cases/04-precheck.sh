@@ -1,12 +1,12 @@
 #!/bin/sh
-# 04 前置检查：契约、命令、开关、项目目录。全部应退出码 2、不碰磁盘。
+# 04 Prechecks: contract, command, flags, project directory. All must exit 2 and touch no disk.
 
 case_setup
 GONE="$WORK/no-such-dir/never"
 
-# 前置检查必须不新增任何文件。.agents/sessions 在 case_setup 里已建好，
-# 所以比较整个目录的快照，而不是判断目录是否存在。
-check_fail() { # 名称 [参数...]
+# A precheck must not create any file. .agents/sessions already exists from case_setup,
+# so compare a snapshot of the whole directory instead of testing whether it exists.
+check_fail() { # NAME [ARGS...]
   local name=$1; shift
   local before=$(snapshot "$PROJ")
   run_script "$@"
@@ -16,7 +16,7 @@ check_fail() { # 名称 [参数...]
   assert_eq "$name 不新增文件" "$before" "$(snapshot "$PROJ")"
 }
 
-# 契约非法：用改写后的脚本副本
+# Invalid contract: use a copy of the script with SESSION_SUBDIR replaced
 i=0
 for v in '""' '"/abs/sessions"' '"~/sessions"' '"C:/pi/sessions"' '"../sessions"' '"."'; do
   i=$((i + 1))
@@ -28,7 +28,7 @@ for v in '""' '"/abs/sessions"' '"~/sessions"' '"C:/pi/sessions"' '"../sessions"
   assert_eq "契约非法 $i 不新增文件" "$before" "$(snapshot "$PROJ")"
 done
 
-# 命令与开关
+# Commands and flags
 check_fail "缺命令"
 check_fail "命令不认识" --dry-run
 check_fail "命令词不在首位" --project "$PROJ" migrate
@@ -38,7 +38,7 @@ check_fail "项目目录不存在" align --project "$GONE"
 printf 'x\n' >"$WORK/afile"
 check_fail "项目目录是文件" align --project "$WORK/afile"
 
-# 对照：正常调用不该被这些检查挡住
+# Control: a valid call must not be blocked by these checks
 mkdir -p "$PROJ/.agents/sessions"
 run_script align
 assert_rc "合法调用" 0

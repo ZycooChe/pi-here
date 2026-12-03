@@ -1,5 +1,6 @@
 #!/bin/sh
-# 01 对齐基础：改写、只动封面、稳态零写入、幂等、预览不落盘。
+# 01 Alignment basics: rewrite, header-only change, zero writes in steady state, idempotence,
+# and a preview that writes nothing.
 
 case_setup
 S="$PROJ/.agents/sessions"
@@ -20,7 +21,7 @@ assert_eq "正文未变" "$body_before" "$(body_hash "$S/stale.jsonl")"
 assert_eq "本来就对的文件未动" "$ANCHOR" "$(header_cwd "$S/keep.jsonl")"
 assert_empty "对齐不写标准输出" "$OUT"
 
-# 对账：已扫描 = 已对齐 + 无需对齐 + 跳过 + 对齐失败
+# Balance: files scanned = aligned + already aligned + skipped + failed
 assert_count "首次对齐" "Files scanned" 2
 
 snap_before=$(snapshot "$S")

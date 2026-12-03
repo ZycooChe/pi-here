@@ -1,5 +1,5 @@
 #!/bin/sh
-# 06 迁移跳过：软链接、子目录、格式不符都跳过，且留在集中存储里不动。
+# 06 Migration skips: symlink, subdirectory and bad format are skipped and left in place.
 
 case_setup
 CENTRAL="$WORK/central"
@@ -31,7 +31,7 @@ assert_no_file "格式不符的文件没有被搬进项目会话目录" "$DST/ba
 assert_no_file "软链接没有变成实体文件" "$DST/link.jsonl"
 assert_eq "正常文件已迁入并改写标签" "$(real_dir "$PROJ")" "$(header_cwd "$DST/good.jsonl")"
 
-# 集中存储目录不存在时只报说明，退出码 0
+# A missing central session directory only produces an info line, exit code 0
 run_script migrate --project "$WORK/empty-proj" --agent-dir "$CENTRAL"
 mkdir -p "$WORK/empty-proj"
 run_script migrate --project "$WORK/empty-proj" --agent-dir "$CENTRAL"

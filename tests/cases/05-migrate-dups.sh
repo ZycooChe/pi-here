@@ -1,11 +1,11 @@
 #!/bin/sh
-# 05 迁移同名：三种情况 × 移动/复制，且一律不覆盖。
+# 05 Migration with duplicate names: three cases x move/copy, never overwriting.
 
 case_setup
 CENTRAL="$WORK/central"
 mkdir -p "$CENTRAL/sessions"
 
-build() { # 场景名 → 设置 P / SRC / DST
+build() { # SCENARIO -> sets P / SRC / DST
   P="$WORK/$1"
   mkdir -p "$P/.agents/sessions"
   SRC="$CENTRAL/sessions/$(encode_subdir "$(real_dir "$P")")"
@@ -13,11 +13,11 @@ build() { # 场景名 → 设置 P / SRC / DST
   DST="$P/.agents/sessions"
 }
 
-migrate_in() { # 附加开关...
+migrate_in() { # EXTRA_FLAGS...
   run_script migrate --project "$P" --agent-dir "$CENTRAL" "$@"
 }
 
-# ---- 同名且逐字节相同 ----
+# ---- Same name, byte-for-byte identical ----
 build same
 new_session "$SRC/same.jsonl" "$(real_dir "$P")" m1
 cp "$SRC/same.jsonl" "$DST/same.jsonl"
@@ -33,7 +33,7 @@ migrate_in --copy
 assert_rc "同名相同·复制" 0
 assert_count "同名相同·复制" "Same file name, same content, same ownership tag" 1
 
-# ---- 同名、正文相同、只有归属标签不同 ----
+# ---- Same name, same body, only the ownership tag differs ----
 build label
 new_session "$SRC/label.jsonl" "/old/place" m2
 new_session "$DST/label.jsonl" "$(real_dir "$P")" m2
@@ -48,7 +48,7 @@ migrate_in --copy
 assert_rc "仅标签不同·复制" 0
 assert_count "仅标签不同·复制" "Same file name, same content, different ownership tag" 1
 
-# ---- 同名但正文不同 ----
+# ---- Same name, different body ----
 build div
 printf '{"type":"session","version":3,"id":"m3","timestamp":"2026-07-01T00:00:00.000Z","cwd":"/old/place"}\n{"type":"message","message":{"role":"user","content":[{"type":"text","text":"源侧正文"}],"timestamp":1}}\n' >"$SRC/div.jsonl"
 printf '{"type":"session","version":3,"id":"m3","timestamp":"2026-07-01T00:00:00.000Z","cwd":"%s"}\n{"type":"message","message":{"role":"user","content":[{"type":"text","text":"目标侧正文"}],"timestamp":1}}\n' "$(real_dir "$P")" >"$DST/div.jsonl"
@@ -65,7 +65,7 @@ assert_contains "同名有差异 提示" "$ERR" "with different content."
 migrate_in --copy
 assert_rc "同名有差异·复制" 1
 
-# ---- 无同名：迁入并改写标签 ----
+# ---- No duplicate: migrate in and rewrite the tag ----
 build move
 new_session "$SRC/new.jsonl" "/old/place" m4
 migrate_in
@@ -75,7 +75,7 @@ assert_eq "迁入后标签已改写" "$(real_dir "$P")" "$(header_cwd "$DST/new.
 assert_no_file "移动模式源已删除" "$SRC/new.jsonl"
 assert_count "迁入" "Session files left in the central session directory" 0
 
-# ---- 复制模式：源全部保留 ----
+# ---- Copy mode: every source file is kept ----
 build copymode
 new_session "$SRC/c1.jsonl" "/old/place" m5
 migrate_in --copy

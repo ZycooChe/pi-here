@@ -1,5 +1,5 @@
 #!/bin/sh
-# 02 对齐跳过：格式不符、软链接、子目录都逐条报出，且都不被改动。
+# 02 Alignment skips: bad format, symlink and subdirectory are each reported and left alone.
 
 case_setup
 S="$PROJ/.agents/sessions"

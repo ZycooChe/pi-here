@@ -1,9 +1,10 @@
 #!/bin/sh
-# 07 迁移失败：删源失败、建不出目录、源目录不可读。
+# 07 Migration failures: source not deleted, directory not creatable, source unreadable.
 
 CENTRAL_BASE="$TMPDIR"
 
-# a) 源格子只读：目标写入成功、删源失败 → 警告，退出码 1，未删除计数含该条
+# a) Read-only source folder: target written, source not deleted -> warning, exit code 1,
+#    the "left in central" counter includes it
 case_setup
 CENTRAL="$WORK/central"
 SRC="$CENTRAL/sessions/$(encode_subdir "$(real_dir "$PROJ")")"
@@ -20,7 +21,7 @@ assert_count "删源失败" "Session files migrated" 1
 assert_count "删源失败" "Session files left in the central session directory" 1
 chmod 755 "$SRC"
 
-# b) 项目目录只读：建不出会话目录 → 失败，退出码 2
+# b) Read-only project directory: cannot create the session directory -> error, exit code 2
 case_setup
 CENTRAL="$WORK/central"
 SRC="$CENTRAL/sessions/$(encode_subdir "$(real_dir "$PROJ")")"
@@ -34,7 +35,7 @@ assert_contains "建不出会话目录提示" "$ERR" "error: Cannot create local
 assert_count "建不出会话目录" "Session files migrated" 0
 chmod 755 "$PROJ"
 
-# c) 集中存储格子不可读 → 失败，退出码 2，且区别于"没有历史"
+# c) Unreadable central folder -> error, exit code 2, and not reported as "no history"
 case_setup
 CENTRAL="$WORK/central"
 SRC="$CENTRAL/sessions/$(encode_subdir "$(real_dir "$PROJ")")"

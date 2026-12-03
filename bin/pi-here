@@ -1,37 +1,51 @@
 #!/bin/sh
-# pi-here: 以“会话本地化”方式启动 Pi。
-#   1) 向 pi-session-localize.js 询问项目会话目录（位置契约的唯一真源是该脚本顶部的 SESSION_SUBDIR）
+# pi-here: start Pi with this project's sessions stored locally.
+#   1) Ask pi-session-localize.js for the project session directory (the single source of truth
+#      for the location is SESSION_SUBDIR at the top of that script)
 #   2) run one alignment pass, then branch on the exit code:
 #      0 continue / 1 warn, then continue / 2 stop without starting Pi
-#   3) 等你按一次回车，让你看清上面打了什么
-#   4) 以 pi --session-dir <该目录> 启动
+#   3) wait for one Enter press so you can read what was printed
+#   4) start pi --session-dir <that directory>
 #
-# 为什么问不到目录就必须停下，而不是继续启动:
-#   空值传给 --session-dir 会被 Pi 当成“没指定”，于是安静地退回集中存储目录。
-#   那种失效不报错，只是会话悄悄存到了别处，比开不了工难发现得多。
+# Why an empty directory must stop the launcher instead of starting Pi:
+#   an empty value passed to --session-dir is read by Pi as "not specified", so it silently
+#   falls back to the central session directory. That failure raises no error; sessions just end
+#   up somewhere else, which is much harder to notice than a launcher that refuses to start.
 #
-# 分发:
-#   真源在 ~/.pi/agent/bin/pi-here。但该目录只在 Pi 运行时被注入 PATH，普通终端的 PATH 里没有它，
-#   故另在 PATH 中已有的 /opt/homebrew/bin 建了软链: ln -s ~/.pi/agent/bin/pi-here /opt/homebrew/bin/pi-here。
-#   保持单一真源，升级脚本无需重链。若某终端仍报 command not found，先 `rehash` 或开新窗口。
+# Distribution:
+#   The real file lives in ~/.pi/agent/bin/pi-here. That directory is only added to PATH while Pi
+#   runs, so plain terminals cannot see it; hence a symlink in /opt/homebrew/bin, which is
+#   already on PATH: ln -s ~/.pi/agent/bin/pi-here /opt/homebrew/bin/pi-here
+#   One source of truth means upgrades need no relinking. If a terminal still reports
+#   "command not found", run `rehash` or open a new window.
 #
-# 注意:
-#   - 会话位置只有一个契约: ~/.pi/agent/pi-session-localize.js 顶部的 SESSION_SUBDIR。
-#     改它之后请自己把旧的项目会话目录移动到新位置——同盘 mv 只是改名，不动内容也不动修改时间。
-#   - 两套存储独立: 同一个项目请固定用 pi-here，勿与裸 pi 混用，否则两边会话互不可见。
-#   - 历史会话不会自动进来: 需在该目录跑 `node ~/.pi/agent/pi-session-localize.js migrate`
-#     （先加 --dry-run 预览；同名的一律跳过，不覆盖也不删源）。
-#   - 脚本的三个命令都必须显式给出: align / session-dir / migrate，不带命令会报错退出。
-#     本启动器调的是 `align`。
-#   - 跨目录不要用它 resume 别处的会话（续写与运行目录会错位），那种场景用原生 pi 更清晰。
-#   - 用符号链接路径进入项目不再导致归属标签翻转: 脚本会把项目目录展开成真实位置再写归属。
-#   - 每次启动都会打一行归属对齐的数字统计（走标准错误，不会被丢弃）。Pi 用全屏模式时会先把它盖住，
-#     退出 Pi 后留在主屏上方。
-#   - 每次准备启动 Pi 前都会等你按一次回车，好让你看清上面的输出；对齐致命失败时不等，直接退出。
-#     只在终端里等，管道与脚本调用不会等。设 PI_HERE_NO_PAUSE=1 可跳过。
+# Notes:
+#   - The session location has exactly one contract: SESSION_SUBDIR at the top of
+#     ~/.pi/agent/pi-session-localize.js. After changing it, move the existing project session
+#     directory yourself — mv on the same filesystem only renames, leaving content and
+#     modification times intact.
+#   - The two stores are independent: stick to pi-here within one project and do not mix it with
+#     plain pi, or the two sets of sessions become invisible to each other.
+#   - Old sessions do not arrive automatically: run
+#     `node ~/.pi/agent/pi-session-localize.js migrate` inside the project (add --dry-run to
+#     preview; files with the same name are always skipped, never overwritten, never deleted).
+#   - All three commands must be named explicitly: align / session-dir / migrate. Running the
+#     script without a command is an error. This launcher calls `align`.
+#   - Do not use it to resume a session from another directory (the transcript and the working
+#     directory would disagree); plain pi is clearer for that.
+#   - Entering a project through a symlinked path no longer flips the ownership tag: the script
+#     resolves the project directory to its real path before writing the tag.
+#   - Every start prints one summary of the alignment pass, to stderr so it is not discarded.
+#     Pi takes over the terminal in fullscreen mode and covers it; the text comes back above the
+#     main screen after Pi exits.
+#   - Every start waits for one Enter press so you can read that output; a fatal alignment error
+#     does not wait and exits instead. The wait only happens on a terminal — pipes and script
+#     calls do not wait. Set PI_HERE_NO_PAUSE=1 to skip it.
 #
-# 升级 Pi 后需回归: 本方案依赖 --session-dir 的语义、集中存储目录的命名规则、以及 localize 对 header.cwd 的写法假设;
-#   Pi 若改了会话格式或目录解析，先跑 localize --dry-run 与一次 pi-here 新建+改名续接验证。
+# After upgrading Pi, re-verify: this scheme relies on the semantics of --session-dir, on the
+# naming rule of the central session directory, and on localize's assumption about header.cwd.
+# If Pi changes the session format or directory resolution, run `localize --dry-run` first, then
+# one pi-here run that creates a session and resumes it after a rename.
 
 LOC="${HOME}/.pi/agent/pi-session-localize.js"
 
@@ -68,9 +82,11 @@ case "$rc" in
     ;;
 esac
 
-# Pi 用全屏模式接管终端，上面那些输出会立刻被界面盖住，只有退出后才回到主屏上方。
-# 所以每次启动前都停一下，让你有机会看清。非终端输入（管道、脚本调用）不等，避免卡住；
-# 设 PI_HERE_NO_PAUSE=1 可跳过。
+# Pi takes over the terminal in fullscreen mode and immediately covers the output above;
+# it returns above the main screen only after Pi exits.
+# So pause before every start, to give you a chance to read it. Non-terminal input (pipes,
+# script calls) does not wait, to avoid hanging.
+# Set PI_HERE_NO_PAUSE=1 to skip the pause.
 if [ -t 0 ] && [ -z "${PI_HERE_NO_PAUSE}" ]; then
   printf 'pi-here: press Enter to start Pi (Ctrl-C to cancel): ' >&2
   IFS= read -r _ || true

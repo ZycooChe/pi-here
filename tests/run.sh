@@ -1,8 +1,8 @@
 #!/bin/sh
-# 测试入口：依次跑 cases/ 下的用例，汇总结果。
-# 用法：
-#   sh tests/run.sh            全部
-#   sh tests/run.sh migrate    只跑文件名含 migrate 的用例
+# Test entry point: run every case under cases/, then report the totals.
+# Usage:
+#   sh tests/run.sh            everything
+#   sh tests/run.sh migrate    only cases whose file name contains "migrate"
 
 HERE=$(cd "$(dirname "$0")" && pwd -P)
 . "$HERE/helpers.sh"

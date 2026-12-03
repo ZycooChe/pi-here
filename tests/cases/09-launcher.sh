@@ -1,7 +1,7 @@
 #!/bin/sh
-# 09 启动器：三个退出码分支、传参、拒绝启动。
+# 09 Launcher: three exit-code branches, argument passing, refusing to start.
 
-# a) 对齐成功：静默启动，桩 pi 收到正确参数
+# a) Alignment succeeded: starts quietly and the stub pi receives the right arguments
 case_setup
 S="$PROJ/.agents/sessions"
 new_session "$S/a.jsonl" "$(real_dir "$PROJ")" s1
@@ -11,10 +11,10 @@ assert_contains "传给 pi 的会话目录" "$PI_ARGS" "--session-dir"
 assert_contains "会话目录路径正确" "$PI_ARGS" "$(real_dir "$PROJ")/.agents/sessions"
 assert_not_contains "成功时不打警告" "$ERR" "pi-here: warning"
 assert_not_contains "成功时不打失败" "$ERR" "pi-here: error"
-# 非终端调用不能等输入，也不该打出回车提示
+# A non-terminal call must not wait for input and must not print the Enter prompt
 assert_not_contains "非终端不打回车提示" "$ERR" "press Enter to start Pi"
 
-# b) 对齐未全部完成：警告，照常启动（非终端不暂停）
+# b) Alignment incomplete: warn, then start as usual (no pause off a terminal)
 case_setup
 S="$PROJ/.agents/sessions"
 new_session "$S/a.jsonl" "/old/place" s1
@@ -26,7 +26,7 @@ assert_contains "仍然启动 pi" "$PI_ARGS" "--session-dir"
 assert_not_contains "非终端不打回车提示" "$ERR" "press Enter to start Pi"
 chmod 644 "$S/a.jsonl"
 
-# c) 对齐致命：失败，拒绝启动
+# c) Fatal alignment error: error, refuses to start
 case_setup
 S="$PROJ/.agents/sessions"
 chmod 000 "$S"
@@ -37,7 +37,7 @@ assert_empty "没有启动 pi" "$PI_ARGS"
 assert_not_contains "致命失败不问回车" "$ERR" "press Enter to start Pi"
 chmod 755 "$S"
 
-# d) 脚本不存在：失败，拒绝启动
+# d) Script missing: error, refuses to start
 case_setup
 EMPTYHOME="$WORK/emptyhome"
 mkdir -p "$EMPTYHOME"
@@ -50,7 +50,7 @@ assert_rc "脚本缺失" 1
 assert_contains "脚本缺失提示" "$ERR" "pi-here: error: cannot find"
 assert_empty "脚本缺失不启动 pi" "$(cat "$WORK/.pi-args")"
 
-# e) 会话位置为空：失败，拒绝启动
+# e) Session location empty: error, refuses to start
 case_setup
 : >"$FAKEHOME/.pi/agent/pi-session-localize.js"
 run_launcher "$PROJ"
