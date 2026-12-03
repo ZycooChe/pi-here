@@ -1,0 +1,72 @@
+#!/bin/sh
+# pi-here: 以“会话本地化”方式启动 Pi。
+#   1) 向 pi-session-localize.js 询问项目会话目录（位置契约的唯一真源是该脚本顶部的 SESSION_SUBDIR）
+#   2) 跑一次归属对齐，按退出码处置：0 静默启动 / 1 打警告并等你确认 / 2 不启动
+#   3) 以 pi --session-dir <该目录> 启动
+#
+# 为什么问不到目录就必须停下，而不是继续启动:
+#   空值传给 --session-dir 会被 Pi 当成“没指定”，于是安静地退回集中存储目录。
+#   那种失效不报错，只是会话悄悄存到了别处，比开不了工难发现得多。
+#
+# 分发:
+#   真源在 ~/.pi/agent/bin/pi-here。但该目录只在 Pi 运行时被注入 PATH，普通终端的 PATH 里没有它，
+#   故另在 PATH 中已有的 /opt/homebrew/bin 建了软链: ln -s ~/.pi/agent/bin/pi-here /opt/homebrew/bin/pi-here。
+#   保持单一真源，升级脚本无需重链。若某终端仍报 command not found，先 `rehash` 或开新窗口。
+#
+# 注意:
+#   - 会话位置只有一个契约: ~/.pi/agent/pi-session-localize.js 顶部的 SESSION_SUBDIR。
+#     改它之后请自己把旧的项目会话目录移动到新位置——同盘 mv 只是改名，不动内容也不动修改时间。
+#   - 两套存储独立: 同一个项目请固定用 pi-here，勿与裸 pi 混用，否则两边会话互不可见。
+#   - 历史会话不会自动进来: 需在该目录跑 `node ~/.pi/agent/pi-session-localize.js migrate`
+#     （先加 --dry-run 预览；同名的一律跳过，不覆盖也不删源）。
+#   - 脚本的三个命令都必须显式给出: align / session-dir / migrate，不带命令会报错退出。
+#     本启动器调的是 `align`。
+#   - 跨目录不要用它 resume 别处的会话（续写与运行目录会错位），那种场景用原生 pi 更清晰。
+#   - 用符号链接路径进入项目不再导致归属标签翻转: 脚本会把项目目录展开成真实位置再写归属。
+#   - 每次启动都会打一行归属对齐的数字统计（走标准错误，不会被丢弃）。Pi 用全屏模式时会先把它盖住，
+#     退出 Pi 后留在主屏上方。
+#   - 对齐没全部完成时会等你按回车（只在终端里等）。设 PI_HERE_NO_PAUSE=1 跳过确认；管道调用不会等。
+#
+# 升级 Pi 后需回归: 本方案依赖 --session-dir 的语义、集中存储目录的命名规则、以及 localize 对 header.cwd 的写法假设;
+#   Pi 若改了会话格式或目录解析，先跑 localize --dry-run 与一次 pi-here 新建+改名续接验证。
+
+LOC="${HOME}/.pi/agent/pi-session-localize.js"
+
+if [ ! -f "$LOC" ]; then
+  echo "pi-here: 失败：找不到 ${LOC}，问不到会话位置，未启动 Pi。" >&2
+  exit 1
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pi-here: 失败：没找到 node，未启动 Pi。" >&2
+  exit 1
+fi
+
+DIR="$(node "$LOC" session-dir)" || {
+  echo "pi-here: 失败：问不到会话位置，未启动 Pi。检查 ${LOC} 顶部的 SESSION_SUBDIR。" >&2
+  exit 1
+}
+
+if [ -z "$DIR" ]; then
+  echo "pi-here: 失败：问到的会话位置是空的，未启动 Pi。检查 ${LOC} 顶部的 SESSION_SUBDIR。" >&2
+  exit 1
+fi
+
+node "$LOC" align
+rc=$?
+case "$rc" in
+  0) ;;
+  1)
+    echo "pi-here: 警告：归属对齐没全部完成，见上面的输出。Pi 照常启动，旧会话可能不显示。" >&2
+    if [ -t 0 ] && [ -z "${PI_HERE_NO_PAUSE}" ]; then
+      printf 'pi-here: 按回车继续启动 Pi（Ctrl-C 取消）: ' >&2
+      IFS= read -r _ || true
+    fi
+    ;;
+  *)
+    echo "pi-here: 失败：归属对齐没做成，会话列表可能是空的。先按上面的提示处理好，再运行 pi-here。" >&2
+    exit 1
+    ;;
+esac
+
+exec pi --session-dir "$DIR" "$@"

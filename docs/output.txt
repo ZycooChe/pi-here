@@ -1,0 +1,236 @@
+projectDir                 项目目录的真实位置
+projectDirInput            用户指定的项目目录写法，未经符号链接展开；仅在目录不存在时使用
+localSessionDir            项目会话目录的绝对路径（三种模式共用）
+centralSessionDir          集中存储里本项目那一格的绝对路径
+sessionFileName            当前会话文件的文件名
+currentFilePath            当前正在处理的那个文件的完整路径（对齐 = 代码里的 p，迁移 = 代码里的 from）
+targetFilePath             目标位置的完整路径（仅迁移 = 代码里的 to）
+tempFilePath               临时文件完整路径
+errorReason                错误原因的中文
+rawErrorMessage            来自异常对象的原始字符串
+scannedLocalSessionCount   对齐：项目会话目录里的条目数
+scannedCentralSessionCount 迁移：集中存储那一格里的条目数
+rewrittenSessionCount      对齐：已改写数
+alignedSessionCount        对齐：已对齐数
+skippedFileCount           对齐与迁移共用：不是普通文件（软链接、子目录），或首行不符合会话格式，因此未处理的条目数
+failedSessionCount           对齐：读或写失败数
+migratedSessionCount          迁移：已迁入数
+identicalSessionCount           迁移：同名且完全相同数
+labelDiffSessionCount          迁移：同名、正文相同、只有归属标签不同数
+contentDiffSessionCount       迁移：同名、正文不同数
+migrationFailedSessionCount     迁移：失败数
+remainingSessionCount       迁移：运行后集中存储那一格的剩余数
+previewActionText         迁移预览里的动作词："复制" 或 "迁移"
+commandLabel            命令名（align / session-dir / migrate）
+commandListText          可用命令清单
+allowedFlagsText          该命令可用开关清单
+flagText           用户敲的那个参数原词
+configValue        配置项的当前值，不含引号
+
+0. 组装规则
+
+```
+  前缀    PREFIX = "[pi-localize] "
+  输出    process.stderr.write(PREFIX + body + "\n")
+  抬头    fail    → "失败：" + 模板      warn → "警告：" + 模板
+          note    → "说明：" + 模板      summary → "汇总：" + 模板
+          preview → "预览：" + 模板
+          raw 已取消：两行汇总分别走 summary 和 preview，所有输出都带抬头。
+  尾巴    precheck 抛出的消息自动追加"没有改动任何文件。"（第 91 行）
+```
+
+1. session-dir
+
+```
+  行号   通道      内容
+  366    stdout    ${localSessionDir}
+                 情形：查询模式成功时打印项目会话目录的绝对路径。失败时不打印任何内容，退出码 2。
+```
+
+2. 归属对齐 · 明细
+
+```
+  行号   抬头    模板
+  252    note    本地会话目录 ${localSessionDir} 不存在。
+                 情形：项目会话目录不存在。新项目首次运行，或目录被删除。退出码 0。
+  273、284    note    ${sessionFileName} 不是会话文件。
+                 情形：两类原因都打这一句，都计入 skippedFileCount。
+                       一是首行不是 JSON、解析失败，或 type 不是 session；
+                       二是条目本身是软链接或子目录。不改动，不占任何退出码。
+  286    preview 将对齐会话文件 ${sessionFileName}。
+                 情形：预览模式下该文件的归属标签与目标不同，逐条列出将要改写的文件。真跑时不打印这一行。
+  270    warn    读取会话文件 ${sessionFileName} 失败，${errorReason}。
+                 情形：取文件属性失败（lstatSync），如权限不足或文件在处理期间被删除。计入"失败"。
+  277    warn    读取会话文件 ${sessionFileName} 失败，${errorReason}。
+                 情形：读取文件内容失败（readFileSync）。计入"失败"。
+  297    warn    写入会话文件 ${sessionFileName} 失败，${errorReason}。
+                 情形：写临时文件失败，原因是权限、路径过长等非磁盘类问题。计入"失败"，原文件未动。
+  303    warn    写入会话文件 ${sessionFileName} 失败，${errorReason}。会话文件 ${sessionFileName} 未修改，临时文件 ${tempFilePath} 未删除。
+                 情形：临时文件已写成功但替换原文件失败（rename），留下临时文件需手动删除；原文件未改动。
+```
+
+220 与 223 是两处相同的文案（分别对应取文件属性失败、读内容失败）。
+
+3. 归属对齐 · 中止（其后仍打汇总行）
+
+```
+  行号   抬头   模板
+  255    fail   本地会话目录 ${localSessionDir} 上层路径是文件，不是目录。
+                 情形：项目会话目录的上级（如 .agents）是普通文件而不是目录。Pi 也无法建立会话目录。立即中止。
+  257    fail   读取本地会话目录 ${localSessionDir} 失败，${errorReason}。
+                 情形：读不到项目会话目录（readdirSync），如权限不足。此时 Pi 也读不到该目录。立即中止。
+  293    fail   写入临时文件 ${tempFilePath} 失败，${errorReason}。
+                 情形：写临时文件时遇到磁盘空间不足、配额用尽或只读磁盘。继续处理每个文件都会失败。立即中止。
+```
+
+4. 归属对齐 · 汇总
+
+```
+  行号   抬头   模板
+  239       已扫描文件 ${scannedLocalSessionCount}
+                已对齐会话文件 ${rewrittenSessionCount}
+                无需对齐会话文件 ${alignedSessionCount}
+                跳过文件 ${skippedFileCount}
+                对齐失败会话文件 ${failedSessionCount}
+                项目目录 ${projectDir}
+                本地会话目录 ${localSessionDir}
+                情形：对齐结束时必打的一行，四种出口共用（正常走完、目录不存在、目录读不了、磁盘故障中止）。
+                      真跑用 summary 抬头，预览时用 preview 抬头。模板里不再写"预览："。
+                      实际输出为一条消息，模板里用换行符分行；抬头与前缀只加在第一行，续行不补缩进。
+```
+
+5. 迁移 · 明细
+
+```
+  行号   抬头    模板
+  352    note    公共会话目录 ${centralSessionDir} 不存在。
+                 情形：集中存储里本项目对应那一格不存在，说明从未用裸 pi 在该目录产生过会话。
+  378、387    note    ${sessionFileName} 不是会话文件。
+                 情形：两类原因都打这一句，都计入 skippedFileCount。
+                       一是首行不是 JSON、解析失败，或 type 不是 session；
+                       二是条目本身是软链接或子目录。不改动，不占任何退出码。
+  357    note    公共会话目录 ${centralSessionDir} 没有会话文件。
+                 情形：那一格存在，但里面没有 .jsonl 文件。
+  417    preview 将${previewActionText}会话文件 ${sessionFileName}。
+                 情形：预览模式下列出将要复制（--copy）或迁移的文件。真跑时不打印这一行。
+  375、382    warn    读取公共会话目录会话文件 ${currentFilePath} 失败，${errorReason}。
+                 情形：读取集中存储里的源文件失败。计入"失败"，该文件保持原样。
+  395    warn    读取本地会话目录会话文件 ${targetFilePath} 失败，${errorReason}。
+                 情形：项目会话目录里已有同名文件但读不出来，无法判断两边是否相同，因此两处都不动。
+  402    warn    公共会话目录 ${centralSessionDir} 和本地会话目录 ${localSessionDir} 同时存在会话文件 ${sessionFileName}，内容不相同。
+                 情形：两处都有同一条会话且正文不同。两处都不改动，需人工判断保留哪份。复制模式和移动模式都会打印。
+  410    warn    公共会话目录 ${centralSessionDir} 和本地会话目录 ${localSessionDir} 同时存在会话文件 ${sessionFileName}，内容相同。
+                 情形：移动模式下两处同名且逐字节完全相同，说明此前已搬入但源文件未删。提示可手动删除源文件。
+  410    warn    公共会话目录 ${centralSessionDir} 和本地会话目录 ${localSessionDir} 同时存在会话文件 ${sessionFileName}，内容相同。
+                 情形：移动模式下两处同名、正文相同、只有归属标签不同，说明上次搬完删源失败。提示可手动删除源文件。
+  431    warn    写入本地会话目录会话文件 ${targetFilePath} 失败，${errorReason}。
+                 情形：写入项目会话目录的目标文件失败，原因是权限、路径过长等非磁盘类问题。源文件保留。
+  437    warn    写入本地会话目录会话文件 ${targetFilePath} 失败，${errorReason}。本地会话目录会话文件 ${targetFilePath} 未修改，临时文件 ${tempFilePath} 未删除。
+                 情形：临时文件已写成功但替换目标文件失败，留下临时文件需手动删除；源文件未改动。
+  446    warn    写入本地会话目录会话文件 ${targetFilePath} 成功，删除公共会话目录会话文件 ${currentFilePath} 失败。
+                 情形：源文件已成功写入项目会话目录，但删除集中存储那一份失败，此后两处各有一份。
+```
+
+323、324 只在移动模式出现；复制模式下同类差异只累计数。
+
+6. 迁移 · 中止（其后仍打汇总行）
+
+```
+  行号   抬头   模板
+  354    fail   读取公共会话目录 ${centralSessionDir} 失败，${errorReason}。
+                 情形：读不到集中存储那一格（readdirSync），如权限不足。区别于"没有历史"。立即中止。
+  363    fail   建立本地会话目录 ${localSessionDir} 失败，${errorReason}。
+                 情形：无法建立项目会话目录，如项目目录只读。迁移完全未开始。
+  426    fail   写入本地会话目录会话文件 ${targetFilePath} 失败，${errorReason}。
+                 情形：写目标文件时遇到磁盘空间不足、配额用尽或只读磁盘。立即中止。
+```
+
+7. 迁移 · 汇总
+
+```
+  行号   抬头   模板
+  336        已扫描文件 ${scannedCentralSessionCount}
+                 已迁移会话文件 ${migratedSessionCount}
+                 文件名相同、内容相同、归属标签相同会话文件 ${identicalSessionCount}
+                 文件名相同、内容相同、归属标签不同会话文件 ${labelDiffSessionCount}
+                 文件名相同、内容不同会话文件 ${contentDiffSessionCount}
+                 跳过文件 ${skippedFileCount}
+                 迁移失败会话文件 ${migrationFailedSessionCount}
+                 未删除公共会话目录会话文件 ${remainingSessionCount}
+                 公共会话目录 ${centralSessionDir}
+                 本地会话目录 ${localSessionDir}
+                 情形：迁移结束时必打的一行，六个出口共用。真跑用 summary 抬头，预览时用 preview 抬头。模板里不再写"预览："。
+                       实际输出为一条消息，模板里用换行符分行；抬头与前缀只加在第一行，续行不补缩进。
+```
+
+8. 迁移 · 汇总之后的收尾说明（已取消）
+
+```
+三条收尾消息已删除：--copy 保留原件、集中存储还有 N 份没清理、预览给的是下界。
+前两条与汇总里的"未删除公共会话目录会话文件"重复，第三条随预览语义确定后不再需要。
+```
+
+9. 前置检查（单行，不打汇总，自动带"没有改动任何文件。"）
+
+```
+  行号   模板
+  129    SESSION_SUBDIR 不能为空。
+         情形：契约值为空或只有空白字符。
+  459    没有指定命令。可用命令：${commandListText}。
+         情形：第一个参数为空，即只敲了脚本名。所有输出都在这里停止，不碰磁盘。
+  460    ${flagText} 不是可用命令。可用命令：${commandListText}。
+         情形：第一个参数不是三个命令之一，包括把开关写在命令前（如 --dry-run）。
+  130    SESSION_SUBDIR 必须是项目目录内相对路径，当前是 "${configValue}"。
+         情形：契约写成绝对路径（以 / 或 \ 开头）。
+  131    SESSION_SUBDIR 不支持 ~ 写法，当前是 "${configValue}"。
+         情形：契约含波浪号。波浪号不会被展开，只会变成一个名字叫 ~ 的目录。
+  132    SESSION_SUBDIR 不支持盘符写法，当前是 "${configValue}"。
+         情形：契约含 Windows 盘符写法。
+  134    SESSION_SUBDIR 规范化后为空，当前是 "${configValue}"。
+         情形：契约规范化后没有剩下任何路径段。
+  135    SESSION_SUBDIR 指向项目目录外部，当前是 "${configValue}"。
+         情形：契约含上跳段 ..，会跳出项目目录。
+  187    SESSION_SUBDIR 规范化后等于项目目录自身，当前是 "${configValue}"。
+         情形：契约规范化后等于项目目录本身（如 "." 或 "a/.."）。此时对齐会扫到项目根目录下所有 .jsonl。
+  155    ${commandLabel} 不接受 ${flagText}。
+         情形：用户敲了该命令不接受的开关、拼错的开关，或多出的裸词（含命令词没紧跟脚本名）。
+  165    ${flagText} 缺少取值。
+         情形：带值开关后面没有跟取值。
+  175    项目目录 ${projectDirInput} 不存在。
+         情形：--project 的路径解析不到真实位置：不存在、断链，或上级无权限。报的是用户敲进去的写法。
+  178    读取项目目录 ${projectDir} 失败，${errorReason}。
+         情形：--project 指向的目录存在，但读取属性失败。
+  179    ${projectDir} 不是目录。
+         情形：--project 指向一个已存在的普通文件。
+```
+
+10. 未预期异常
+
+```
+  行号   抬头   模板
+  481    fail   运行中断，${rawErrorMessage}。
+                 情形：程序级兜底，捕获所有未预期的异常。此时可能已有部分文件被改动，所以不说"没有改动任何文件"。
+```
+
+11. 参与拼接的常量
+
+```
+  行号   名称     值                                                情形
+  140-144  ALLOWED  每条命令允许的开关白名单（--project / --dry-run / --copy / --agent-dir）
+                                                              情形：校验开关是否适用于当前命令。
+  145      ALIAS    "-n" → "--dry-run"
+                                                              情形：把简写转成正式开关名再校验。
+  146-147  COMMANDS / COMMAND_LIST  align | session-dir | migrate
+                                                              情形：校验命令词，并拼成 commandListText。
+  （已删除）HINT、usage、LABEL —— allowedFlagsText 不进模板之后失去使用者。
+```
+
+12. 原因词表（${errorReason} 的取值）
+
+```
+  EACCES 权限不足          EPERM  权限不足        ENOENT 不存在
+  ENOTDIR 上级路径是文件    EISDIR 它是个目录      ELOOP  路径里符号链接成环
+  ENAMETOOLONG 路径过长     ENOSPC 磁盘空间不足    EDQUOT 磁盘配额用尽
+  EROFS 磁盘是只读的        EIO    磁盘读写错误
+  兜底  原因未知（EACCES 这类原始错误码）
+```
