@@ -1,0 +1,85 @@
+#!/bin/sh
+# 05 迁移同名：三种情况 × 移动/复制，且一律不覆盖。
+
+case_setup
+CENTRAL="$WORK/central"
+mkdir -p "$CENTRAL/sessions"
+
+build() { # 场景名 → 设置 P / SRC / DST
+  P="$WORK/$1"
+  mkdir -p "$P/.agents/sessions"
+  SRC="$CENTRAL/sessions/$(encode_subdir "$(real_dir "$P")")"
+  mkdir -p "$SRC"
+  DST="$P/.agents/sessions"
+}
+
+migrate_in() { # 附加开关...
+  run_script migrate --project "$P" --agent-dir "$CENTRAL" "$@"
+}
+
+# ---- 同名且逐字节相同 ----
+build same
+new_session "$SRC/same.jsonl" "$(real_dir "$P")" m1
+cp "$SRC/same.jsonl" "$DST/same.jsonl"
+src_hash=$(body_hash "$SRC/same.jsonl")
+
+migrate_in
+assert_rc "同名相同·移动" 1
+assert_count "同名相同·移动" "文件名相同、内容相同、归属标签相同会话文件" 1
+assert_file "同名相同·移动 源仍在" "$SRC/same.jsonl"
+assert_eq "同名相同·移动 未覆盖目标" "$src_hash" "$(body_hash "$DST/same.jsonl")"
+
+migrate_in --copy
+assert_rc "同名相同·复制" 0
+assert_count "同名相同·复制" "文件名相同、内容相同、归属标签相同会话文件" 1
+
+# ---- 同名、正文相同、只有归属标签不同 ----
+build label
+new_session "$SRC/label.jsonl" "/old/place" m2
+new_session "$DST/label.jsonl" "$(real_dir "$P")" m2
+
+migrate_in
+assert_rc "仅标签不同·移动" 1
+assert_count "仅标签不同·移动" "文件名相同、内容相同、归属标签不同会话文件" 1
+assert_file "仅标签不同·移动 源仍在" "$SRC/label.jsonl"
+assert_eq "仅标签不同·移动 目标标签未变" "$(real_dir "$P")" "$(header_cwd "$DST/label.jsonl")"
+
+migrate_in --copy
+assert_rc "仅标签不同·复制" 0
+assert_count "仅标签不同·复制" "文件名相同、内容相同、归属标签不同会话文件" 1
+
+# ---- 同名但正文不同 ----
+build div
+printf '{"type":"session","version":3,"id":"m3","timestamp":"2026-07-01T00:00:00.000Z","cwd":"/old/place"}\n{"type":"message","message":{"role":"user","content":[{"type":"text","text":"源侧正文"}],"timestamp":1}}\n' >"$SRC/div.jsonl"
+printf '{"type":"session","version":3,"id":"m3","timestamp":"2026-07-01T00:00:00.000Z","cwd":"%s"}\n{"type":"message","message":{"role":"user","content":[{"type":"text","text":"目标侧正文"}],"timestamp":1}}\n' "$(real_dir "$P")" >"$DST/div.jsonl"
+src_before=$(hash_stdin <"$SRC/div.jsonl")
+dst_before=$(hash_stdin <"$DST/div.jsonl")
+
+migrate_in
+assert_rc "同名有差异·移动" 1
+assert_count "同名有差异·移动" "文件名相同、内容不同会话文件" 1
+assert_eq "同名有差异·移动 源未动" "$src_before" "$(hash_stdin <"$SRC/div.jsonl")"
+assert_eq "同名有差异·移动 目标未动" "$dst_before" "$(hash_stdin <"$DST/div.jsonl")"
+assert_contains "同名有差异 提示" "$ERR" "内容不相同。"
+
+migrate_in --copy
+assert_rc "同名有差异·复制" 1
+
+# ---- 无同名：迁入并改写标签 ----
+build move
+new_session "$SRC/new.jsonl" "/old/place" m4
+migrate_in
+assert_rc "迁入" 0
+assert_count "迁入" "已迁移会话文件" 1
+assert_eq "迁入后标签已改写" "$(real_dir "$P")" "$(header_cwd "$DST/new.jsonl")"
+assert_no_file "移动模式源已删除" "$SRC/new.jsonl"
+assert_count "迁入" "未删除公共会话目录会话文件" 0
+
+# ---- 复制模式：源全部保留 ----
+build copymode
+new_session "$SRC/c1.jsonl" "/old/place" m5
+migrate_in --copy
+assert_rc "复制模式" 0
+assert_eq "复制模式标签已改写" "$(real_dir "$P")" "$(header_cwd "$DST/c1.jsonl")"
+assert_file "复制模式源保留" "$SRC/c1.jsonl"
+assert_count "复制模式" "未删除公共会话目录会话文件" 1
