@@ -16,12 +16,12 @@ new_session "$SRC/good.jsonl" "/old/place" m1
 
 run_script migrate --project "$PROJ" --agent-dir "$CENTRAL"
 assert_rc "迁移" 0
-assert_contains "软链接" "$ERR" "说明：link.jsonl 不是会话文件。"
-assert_contains "子目录" "$ERR" "说明：dir.jsonl 不是会话文件。"
-assert_contains "格式不符" "$ERR" "说明：bad.jsonl 不是会话文件。"
-assert_count "迁移" "跳过文件" 3
-assert_count "迁移" "已迁移会话文件" 1
-assert_count "迁移" "未删除公共会话目录会话文件" 3
+assert_contains "软链接" "$ERR" "info: link.jsonl is not a session file."
+assert_contains "子目录" "$ERR" "info: dir.jsonl is not a session file."
+assert_contains "格式不符" "$ERR" "info: bad.jsonl is not a session file."
+assert_count "迁移" "Files skipped" 3
+assert_count "迁移" "Session files migrated" 1
+assert_count "迁移" "Session files left in the central session directory" 3
 
 assert_symlink "软链接仍在原处" "$SRC/link.jsonl"
 assert_eq "软链接目标未被改动" "$target_before" "$(hash_stdin <"$WORK/target.txt")"
@@ -36,5 +36,5 @@ run_script migrate --project "$WORK/empty-proj" --agent-dir "$CENTRAL"
 mkdir -p "$WORK/empty-proj"
 run_script migrate --project "$WORK/empty-proj" --agent-dir "$CENTRAL"
 assert_rc "无历史" 0
-assert_contains "无历史提示" "$ERR" "说明：公共会话目录"
-assert_count "无历史" "已扫描文件" 0
+assert_contains "无历史提示" "$ERR" "info: Central session directory"
+assert_count "无历史" "Files scanned" 0

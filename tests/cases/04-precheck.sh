@@ -11,7 +11,7 @@ check_fail() { # 名称 [参数...]
   local before=$(snapshot "$PROJ")
   run_script "$@"
   assert_rc "$name" 2
-  assert_contains "$name 提示" "$ERR" "没有改动任何文件。"
+  assert_contains "$name 提示" "$ERR" "No files were changed."
   assert_empty "$name 不写标准输出" "$OUT"
   assert_eq "$name 不新增文件" "$before" "$(snapshot "$PROJ")"
 }
@@ -24,7 +24,7 @@ for v in '""' '"/abs/sessions"' '"~/sessions"' '"C:/pi/sessions"' '"../sessions"
   before=$(snapshot "$PROJ")
   node_in "$PROJ" "$WORK/v$i.js" align
   assert_rc "契约非法 $i（$v）" 2
-  assert_contains "契约非法 $i 提示" "$ERR" "没有改动任何文件。"
+  assert_contains "契约非法 $i 提示" "$ERR" "No files were changed."
   assert_eq "契约非法 $i 不新增文件" "$before" "$(snapshot "$PROJ")"
 done
 

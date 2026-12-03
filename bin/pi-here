@@ -1,7 +1,8 @@
 #!/bin/sh
 # pi-here: 以“会话本地化”方式启动 Pi。
 #   1) 向 pi-session-localize.js 询问项目会话目录（位置契约的唯一真源是该脚本顶部的 SESSION_SUBDIR）
-#   2) 跑一次归属对齐，按退出码处置：0 静默启动 / 1 打警告并等你确认 / 2 不启动
+#   2) run one alignment pass, then branch on the exit code:
+#      0 start silently / 1 warn and wait for Enter / 2 do not start
 #   3) 以 pi --session-dir <该目录> 启动
 #
 # 为什么问不到目录就必须停下，而不是继续启动:
@@ -33,22 +34,22 @@
 LOC="${HOME}/.pi/agent/pi-session-localize.js"
 
 if [ ! -f "$LOC" ]; then
-  echo "pi-here: 失败：找不到 ${LOC}，问不到会话位置，未启动 Pi。" >&2
+  echo "pi-here: error: cannot find ${LOC}; cannot determine the session directory, Pi was not started." >&2
   exit 1
 fi
 
 if ! command -v node >/dev/null 2>&1; then
-  echo "pi-here: 失败：没找到 node，未启动 Pi。" >&2
+  echo "pi-here: error: node not found; Pi was not started." >&2
   exit 1
 fi
 
 DIR="$(node "$LOC" session-dir)" || {
-  echo "pi-here: 失败：问不到会话位置，未启动 Pi。检查 ${LOC} 顶部的 SESSION_SUBDIR。" >&2
+  echo "pi-here: error: cannot determine the session directory; Pi was not started. Check SESSION_SUBDIR at the top of ${LOC}." >&2
   exit 1
 }
 
 if [ -z "$DIR" ]; then
-  echo "pi-here: 失败：问到的会话位置是空的，未启动 Pi。检查 ${LOC} 顶部的 SESSION_SUBDIR。" >&2
+  echo "pi-here: error: the session directory is empty; Pi was not started. Check SESSION_SUBDIR at the top of ${LOC}." >&2
   exit 1
 fi
 
@@ -57,14 +58,14 @@ rc=$?
 case "$rc" in
   0) ;;
   1)
-    echo "pi-here: 警告：归属对齐没全部完成，见上面的输出。Pi 照常启动，旧会话可能不显示。" >&2
+    echo "pi-here: warning: alignment did not fully complete; see the output above. Pi will still start, but older sessions may not be listed." >&2
     if [ -t 0 ] && [ -z "${PI_HERE_NO_PAUSE}" ]; then
-      printf 'pi-here: 按回车继续启动 Pi（Ctrl-C 取消）: ' >&2
+      printf 'pi-here: press Enter to start Pi (Ctrl-C to cancel): ' >&2
       IFS= read -r _ || true
     fi
     ;;
   *)
-    echo "pi-here: 失败：归属对齐没做成，会话列表可能是空的。先按上面的提示处理好，再运行 pi-here。" >&2
+    echo "pi-here: error: alignment failed; the session list may be empty. Fix the problems above, then run pi-here again." >&2
     exit 1
     ;;
 esac

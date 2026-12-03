@@ -26,14 +26,16 @@ assert_empty "align 不写标准输出" "$OUT"
 assert_nonempty "align 写标准错误" "$ERR"
 
 # 抬头词只应是这五个之一
-bad_head=$(printf '%s\n' "$ERR" | sed -n 's/^\[pi-localize\] \([^：]*\)：.*/\1/p' | grep -v -E '^(说明|警告|失败|预览|汇总)$' | head -1)
+bad_head=$(printf '%s\n' "$ERR" | sed -n 's/^\[pi-localize\] \([^:]*\):.*/\1/p' | grep -v -E '^(error|warning|info|preview|summary)$' | head -1)
 assert_empty "抬头词合法" "$bad_head"
 
 # 汇总抬头：真跑用「汇总」
-assert_contains "对齐汇总抬头" "$ERR" "[pi-localize] 汇总：已扫描文件"
+assert_contains "对齐汇总抬头" "$ERR" "[pi-localize] summary: Files scanned"
 
 # 对齐汇总的七个字段齐全
-for f in 已扫描文件 已对齐会话文件 无需对齐会话文件 跳过文件 对齐失败会话文件 项目目录 本地会话目录; do
+for f in "Files scanned" "Session files aligned" "Session files already aligned" \
+         "Files skipped" "Session files that could not be aligned" \
+         "Project directory" "Local session directory"; do
   assert_contains "对齐汇总含「$f」" "$ERR" "$f "
 done
 
@@ -44,11 +46,15 @@ mkdir -p "$SRC"
 new_session "$SRC/m.jsonl" "/old/place" m1
 run_script migrate --project "$PROJ" --agent-dir "$CENTRAL" --dry-run
 # 预览时同一行抬头改用「预览」
-assert_contains "预览汇总抬头" "$ERR" "[pi-localize] 预览：已扫描文件"
+assert_contains "预览汇总抬头" "$ERR" "[pi-localize] preview: Files scanned"
 
-for f in 已扫描文件 已迁移会话文件 "文件名相同、内容相同、归属标签相同会话文件" \
-         "文件名相同、内容相同、归属标签不同会话文件" "文件名相同、内容不同会话文件" \
-         跳过文件 迁移失败会话文件 未删除公共会话目录会话文件 公共会话目录 本地会话目录; do
+for f in "Files scanned" "Session files migrated" \
+         "Same file name, same content, same ownership tag" \
+         "Same file name, same content, different ownership tag" \
+         "Same file name, different content" \
+         "Files skipped" "Session files that could not be migrated" \
+         "Session files left in the central session directory" \
+         "Central session directory" "Local session directory"; do
   assert_contains "迁移汇总含「$f」" "$ERR" "$f "
 done
 

@@ -25,13 +25,13 @@ src_hash=$(body_hash "$SRC/same.jsonl")
 
 migrate_in
 assert_rc "同名相同·移动" 1
-assert_count "同名相同·移动" "文件名相同、内容相同、归属标签相同会话文件" 1
+assert_count "同名相同·移动" "Same file name, same content, same ownership tag" 1
 assert_file "同名相同·移动 源仍在" "$SRC/same.jsonl"
 assert_eq "同名相同·移动 未覆盖目标" "$src_hash" "$(body_hash "$DST/same.jsonl")"
 
 migrate_in --copy
 assert_rc "同名相同·复制" 0
-assert_count "同名相同·复制" "文件名相同、内容相同、归属标签相同会话文件" 1
+assert_count "同名相同·复制" "Same file name, same content, same ownership tag" 1
 
 # ---- 同名、正文相同、只有归属标签不同 ----
 build label
@@ -40,13 +40,13 @@ new_session "$DST/label.jsonl" "$(real_dir "$P")" m2
 
 migrate_in
 assert_rc "仅标签不同·移动" 1
-assert_count "仅标签不同·移动" "文件名相同、内容相同、归属标签不同会话文件" 1
+assert_count "仅标签不同·移动" "Same file name, same content, different ownership tag" 1
 assert_file "仅标签不同·移动 源仍在" "$SRC/label.jsonl"
 assert_eq "仅标签不同·移动 目标标签未变" "$(real_dir "$P")" "$(header_cwd "$DST/label.jsonl")"
 
 migrate_in --copy
 assert_rc "仅标签不同·复制" 0
-assert_count "仅标签不同·复制" "文件名相同、内容相同、归属标签不同会话文件" 1
+assert_count "仅标签不同·复制" "Same file name, same content, different ownership tag" 1
 
 # ---- 同名但正文不同 ----
 build div
@@ -57,10 +57,10 @@ dst_before=$(hash_stdin <"$DST/div.jsonl")
 
 migrate_in
 assert_rc "同名有差异·移动" 1
-assert_count "同名有差异·移动" "文件名相同、内容不同会话文件" 1
+assert_count "同名有差异·移动" "Same file name, different content" 1
 assert_eq "同名有差异·移动 源未动" "$src_before" "$(hash_stdin <"$SRC/div.jsonl")"
 assert_eq "同名有差异·移动 目标未动" "$dst_before" "$(hash_stdin <"$DST/div.jsonl")"
-assert_contains "同名有差异 提示" "$ERR" "内容不相同。"
+assert_contains "同名有差异 提示" "$ERR" "with different content."
 
 migrate_in --copy
 assert_rc "同名有差异·复制" 1
@@ -70,10 +70,10 @@ build move
 new_session "$SRC/new.jsonl" "/old/place" m4
 migrate_in
 assert_rc "迁入" 0
-assert_count "迁入" "已迁移会话文件" 1
+assert_count "迁入" "Session files migrated" 1
 assert_eq "迁入后标签已改写" "$(real_dir "$P")" "$(header_cwd "$DST/new.jsonl")"
 assert_no_file "移动模式源已删除" "$SRC/new.jsonl"
-assert_count "迁入" "未删除公共会话目录会话文件" 0
+assert_count "迁入" "Session files left in the central session directory" 0
 
 # ---- 复制模式：源全部保留 ----
 build copymode
@@ -82,4 +82,4 @@ migrate_in --copy
 assert_rc "复制模式" 0
 assert_eq "复制模式标签已改写" "$(real_dir "$P")" "$(header_cwd "$DST/c1.jsonl")"
 assert_file "复制模式源保留" "$SRC/c1.jsonl"
-assert_count "复制模式" "未删除公共会话目录会话文件" 1
+assert_count "复制模式" "Session files left in the central session directory" 1
