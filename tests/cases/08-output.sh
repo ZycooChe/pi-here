@@ -32,6 +32,12 @@ assert_empty "抬头词合法" "$bad_head"
 # 汇总抬头：真跑用「汇总」
 assert_contains "对齐汇总抬头" "$ERR" "[pi-localize] summary: Files scanned"
 
+# 续行缩进必须与首行正文起点等宽（缩进由前缀长度算出，不写死）
+col_first=$(printf '%s\n' "$ERR" | awk 'NR==1{match($0,/Files scanned/); print RSTART-1}')
+col_second=$(printf '%s\n' "$ERR" | awk 'NR==2{match($0,/Session files aligned/); print RSTART-1}')
+assert_eq "汇总续行缩进对齐" "$col_first" "$col_second"
+assert_ne "汇总续行确实缩进了" "0" "$col_second"
+
 # 对齐汇总的七个字段齐全
 for f in "Files scanned" "Session files aligned" "Session files already aligned" \
          "Files skipped" "Session files that could not be aligned" \
