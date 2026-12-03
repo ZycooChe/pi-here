@@ -11,9 +11,9 @@ check_fail() { # NAME [ARGS...]
   local before=$(snapshot "$PROJ")
   run_script "$@"
   assert_rc "$name" 2
-  assert_contains "$name 提示" "$ERR" "No files were changed."
-  assert_empty "$name 不写标准输出" "$OUT"
-  assert_eq "$name 不新增文件" "$before" "$(snapshot "$PROJ")"
+  assert_contains "$name message" "$ERR" "No files were changed."
+  assert_empty "$name writes nothing to stdout" "$OUT"
+  assert_eq "$name adds no files" "$before" "$(snapshot "$PROJ")"
 }
 
 # Invalid contract: use a copy of the script with SESSION_SUBDIR replaced
@@ -23,23 +23,23 @@ for v in '""' '"/abs/sessions"' '"~/sessions"' '"C:/pi/sessions"' '"../sessions"
   script_variant "$WORK/v$i.js" "$v"
   before=$(snapshot "$PROJ")
   node_in "$PROJ" "$WORK/v$i.js" align
-  assert_rc "契约非法 $i（$v）" 2
-  assert_contains "契约非法 $i 提示" "$ERR" "No files were changed."
-  assert_eq "契约非法 $i 不新增文件" "$before" "$(snapshot "$PROJ")"
+  assert_rc "invalid contract $i ($v)" 2
+  assert_contains "invalid contract $i message" "$ERR" "No files were changed."
+  assert_eq "invalid contract $i adds no files" "$before" "$(snapshot "$PROJ")"
 done
 
 # Commands and flags
-check_fail "缺命令"
-check_fail "命令不认识" --dry-run
-check_fail "命令词不在首位" --project "$PROJ" migrate
-check_fail "开关越界" align --copy
-check_fail "开关缺值" align --project
-check_fail "项目目录不存在" align --project "$GONE"
+check_fail "no command"
+check_fail "unknown command" --dry-run
+check_fail "command word not first" --project "$PROJ" migrate
+check_fail "flag not accepted" align --copy
+check_fail "flag without value" align --project
+check_fail "project directory missing" align --project "$GONE"
 printf 'x\n' >"$WORK/afile"
-check_fail "项目目录是文件" align --project "$WORK/afile"
+check_fail "project directory is a file" align --project "$WORK/afile"
 
 # Control: a valid call must not be blocked by these checks
 mkdir -p "$PROJ/.agents/sessions"
 run_script align
-assert_rc "合法调用" 0
-assert_nonempty "合法调用有输出" "$ERR"
+assert_rc "valid call" 0
+assert_nonempty "valid call produces output" "$ERR"

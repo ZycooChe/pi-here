@@ -10,11 +10,11 @@ HERE=$(cd "$(dirname "$0")" && pwd -P)
 FILTER=${1:-}
 
 if [ ! -f "$SCRIPT" ]; then
-  echo "找不到脚本：$SCRIPT" >&2
+  echo "script not found: $SCRIPT" >&2
   exit 1
 fi
 if [ ! -f "$LAUNCHER" ]; then
-  echo "找不到启动器：$LAUNCHER" >&2
+  echo "launcher not found: $LAUNCHER" >&2
   exit 1
 fi
 
@@ -32,9 +32,9 @@ done
 TOTAL=$((PASS + FAIL))
 echo "-----------------------------------------"
 if [ "$FAIL" -eq 0 ]; then
-  echo "全部通过：$PASS 项"
+  echo "all passed: $PASS assertions"
   exit 0
 fi
-echo "失败：$FAIL 项 / 共 $TOTAL 项"
+echo "failed: $FAIL of $TOTAL assertions"
 printf '%s\n' "$FAILED"
 exit 1

@@ -68,7 +68,7 @@ case_teardown() {
 # Build a minimal session file: a header line plus one message line.
 new_session() { # PATH OWNERSHIP_TAG [SESSION_ID]
   printf '{"type":"session","version":3,"id":"%s","timestamp":"2026-07-01T00:00:00.000Z","cwd":"%s"}\n' "${3:-s1}" "$2" >"$1"
-  printf '{"type":"message","message":{"role":"user","content":[{"type":"text","text":"正文"}],"timestamp":1700000000000}}\n' >>"$1"
+  printf '{"type":"message","message":{"role":"user","content":[{"type":"text","text":"body text"}],"timestamp":1700000000000}}\n' >>"$1"
 }
 
 # Copy the script with SESSION_SUBDIR replaced. Second argument is a JS string literal,
@@ -124,43 +124,43 @@ assert_eq() { # NAME EXPECTED ACTUAL
 }
 
 assert_ne() { # NAME NOT_EXPECTED ACTUAL
-  if [ "$2" != "$3" ]; then pass; else fail "$1" "不等于 $2" "$3"; fi
+  if [ "$2" != "$3" ]; then pass; else fail "$1" "does not equal $2" "$3"; fi
 }
 
 assert_contains() { # NAME TEXT NEEDLE
-  case "$2" in *"$3"*) pass ;; *) fail "$1" "包含「$3」" "$2" ;; esac
+  case "$2" in *"$3"*) pass ;; *) fail "$1" "contains \"$3\"" "$2" ;; esac
 }
 
 assert_not_contains() { # NAME TEXT NEEDLE
-  case "$2" in *"$3"*) fail "$1" "不含「$3」" "$2" ;; *) pass ;; esac
+  case "$2" in *"$3"*) fail "$1" "does not contain \"$3\"" "$2" ;; *) pass ;; esac
 }
 
 assert_empty() { # NAME TEXT
-  if [ -z "$2" ]; then pass; else fail "$1" "空" "$2"; fi
+  if [ -z "$2" ]; then pass; else fail "$1" "empty" "$2"; fi
 }
 
 assert_nonempty() { # NAME TEXT
-  if [ -n "$2" ]; then pass; else fail "$1" "非空" ""; fi
+  if [ -n "$2" ]; then pass; else fail "$1" "not empty" ""; fi
 }
 
 assert_rc() { # NAME EXPECTED_EXIT_CODE
-  if [ "$2" = "$RC" ]; then pass; else fail "$1 退出码" "$2" "$RC"; fi
+  if [ "$2" = "$RC" ]; then pass; else fail "$1 exit code" "$2" "$RC"; fi
 }
 
 assert_symlink() { # NAME PATH
-  if [ -L "$2" ]; then pass; else fail "$1" "仍是软链接" "已不是软链接"; fi
+  if [ -L "$2" ]; then pass; else fail "$1" "still a symlink" "no longer a symlink"; fi
 }
 
 assert_dir() { # NAME PATH
-  if [ -d "$2" ]; then pass; else fail "$1" "仍是目录" "已不存在"; fi
+  if [ -d "$2" ]; then pass; else fail "$1" "still a directory" "no longer exists"; fi
 }
 
 assert_file() { # NAME PATH
-  if [ -f "$2" ]; then pass; else fail "$1" "文件存在" "不存在"; fi
+  if [ -f "$2" ]; then pass; else fail "$1" "file exists" "does not exist"; fi
 }
 
 assert_no_file() { # NAME PATH
-  if [ ! -e "$2" ]; then pass; else fail "$1" "不应存在" "$2"; fi
+  if [ ! -e "$2" ]; then pass; else fail "$1" "must not exist" "$2"; fi
 }
 
 # Hash of the body (from line two on), for the "header changed, body untouched" assertions.
@@ -178,8 +178,5 @@ header_cwd() {
 # "[pi-localize] summary: " prefix; .* below tolerates it.
 assert_count() {
   actual=$(printf '%s\n' "$ERR" | sed -n "s/^.*$2 \([0-9]*\)$/\1/p" | head -1)
-  if [ -z "$actual" ]; then
-    actual=$(printf '%s\n' "$ERR" | sed -n "s/^.*$2 \([0-9]*\)个$/\1/p" | head -1)
-  fi
-  assert_eq "$1（$2）" "$3" "$actual"
+  assert_eq "$1 ($2)" "$3" "$actual"
 }
