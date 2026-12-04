@@ -175,7 +175,7 @@ header_cwd() {
 
 # Assert one numeric summary field. Usage: assert_count NAME FIELD EXPECTED
 # The summary is one message with one field per line, so its first line carries the
-# "[pi-localize] summary: " prefix; .* below tolerates it.
+# "pi-session-localize: summary: " prefix; .* below tolerates it.
 assert_count() {
   actual=$(printf '%s\n' "$ERR" | sed -n "s/^.*$2 \([0-9]*\)$/\1/p" | head -1)
   assert_eq "$1 ($2)" "$3" "$actual"

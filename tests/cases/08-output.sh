@@ -26,11 +26,11 @@ assert_empty "align writes nothing to stdout" "$OUT"
 assert_nonempty "align writes to stderr" "$ERR"
 
 # The header word must be one of these five
-bad_head=$(printf '%s\n' "$ERR" | sed -n 's/^\[pi-localize\] \([^:]*\):.*/\1/p' | grep -v -E '^(error|warning|info|preview|summary)$' | head -1)
+bad_head=$(printf '%s\n' "$ERR" | sed -n 's/^pi-session-localize: \([^:]*\):.*/\1/p' | grep -v -E '^(error|warning|info|preview|summary)$' | head -1)
 assert_empty "header word is valid" "$bad_head"
 
 # Summary header: a real run uses "summary"
-assert_contains "align summary header" "$ERR" "[pi-localize] summary: Files scanned"
+assert_contains "align summary header" "$ERR" "pi-session-localize: summary: Files scanned"
 
 # Continuation lines must start where the first line's body starts (computed, not hard-coded)
 col_first=$(printf '%s\n' "$ERR" | awk 'NR==1{match($0,/Files scanned/); print RSTART-1}')
@@ -52,7 +52,7 @@ mkdir -p "$SRC"
 new_session "$SRC/m.jsonl" "/old/place" m1
 run_script migrate --project "$PROJ" --agent-dir "$CENTRAL" --dry-run
 # In preview mode the same line uses the "preview" header
-assert_contains "preview summary header" "$ERR" "[pi-localize] preview: Files scanned"
+assert_contains "preview summary header" "$ERR" "pi-session-localize: preview: Files scanned"
 
 for f in "Files scanned" "Session files migrated" \
          "Same file name, same content, same ownership tag" \
