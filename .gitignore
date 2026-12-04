@@ -1,8 +1,6 @@
-# pi-here 会把自己的工作目录里产生的会话存进 .agents/sessions/
-# 里面是完整的对话记录（含本地绝对路径），不能提交。
-.agents/sessions/
+.agents/
+.obsidian/
 
-# 脚本改写会话文件时可能留下的临时文件
 *.align.tmp.*
 *.migrate.tmp.*
 
