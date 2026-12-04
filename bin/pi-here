@@ -1,95 +1,22 @@
 #!/bin/sh
-# pi-here: start Pi with this project's sessions stored locally.
-#   1) Ask pi-session-localize.js for the project session directory (the single source of truth
-#      for the location is SESSION_SUBDIR at the top of that script)
-#   2) run one alignment pass, then branch on the exit code:
-#      0 continue / 1 warn, then continue / 2 stop without starting Pi
-#   3) wait for one Enter press so you can read what was printed
-#   4) start pi --session-dir <that directory>
+# pi-here: sh shim. All logic lives in pi-here.js, at the agent root next to the script it drives.
+# This file only exists because PATH needs a plain executable name, and because the friendly
+# "node not found" message has to be printed by something that does not need node.
 #
-# Why an empty directory must stop the launcher instead of starting Pi:
-#   an empty value passed to --session-dir is read by Pi as "not specified", so it silently
-#   falls back to the central session directory. That failure raises no error; sessions just end
-#   up somewhere else, which is much harder to notice than a launcher that refuses to start.
+# The body is addressed through $HOME rather than through this file's own path: this shim is
+# installed as a symlink, so $0 points at the PATH entry, not at the working copy.
 #
-# Distribution:
-#   The real file lives in ~/.pi/agent/bin/pi-here. That directory is only added to PATH while Pi
-#   runs, so plain terminals cannot see it; hence a symlink in /opt/homebrew/bin, which is
-#   already on PATH: ln -s ~/.pi/agent/bin/pi-here /opt/homebrew/bin/pi-here
-#   One source of truth means upgrades need no relinking. If a terminal still reports
-#   "command not found", run `rehash` or open a new window.
+# Installed layout:
+#   ~/.pi/agent/bin/pi-here            this shim
+#   ~/.pi/agent/pi-here.js             launcher
+#   ~/.pi/agent/pi-session-localize.js alignment and migration script
 #
-# Notes:
-#   - The session location has exactly one contract: SESSION_SUBDIR at the top of
-#     ~/.pi/agent/pi-session-localize.js. After changing it, move the existing project session
-#     directory yourself — mv on the same filesystem only renames, leaving content and
-#     modification times intact.
-#   - The two stores are independent: stick to pi-here within one project and do not mix it with
-#     plain pi, or the two sets of sessions become invisible to each other.
-#   - Old sessions do not arrive automatically: run
-#     `node ~/.pi/agent/pi-session-localize.js migrate` inside the project (add --dry-run to
-#     preview; files with the same name are always skipped, never overwritten, never deleted).
-#   - All three commands must be named explicitly: align / session-dir / migrate. Running the
-#     script without a command is an error. This launcher calls `align`.
-#   - Do not use it to resume a session from another directory (the transcript and the working
-#     directory would disagree); plain pi is clearer for that.
-#   - Entering a project through a symlinked path no longer flips the ownership tag: the script
-#     resolves the project directory to its real path before writing the tag.
-#   - Every start prints one summary of the alignment pass, to stderr so it is not discarded.
-#     Pi takes over the terminal in fullscreen mode and covers it; the text comes back above the
-#     main screen after Pi exits.
-#   - Every start waits for one Enter press so you can read that output; a fatal alignment error
-#     does not wait and exits instead. The wait only happens on a terminal — pipes and script
-#     calls do not wait. Set PI_HERE_NO_PAUSE=1 to skip it.
-#
-# After upgrading Pi, re-verify: this scheme relies on the semantics of --session-dir, on the
-# naming rule of the central session directory, and on localize's assumption about header.cwd.
-# If Pi changes the session format or directory resolution, run `localize --dry-run` first, then
-# one pi-here run that creates a session and resumes it after a rename.
-
-LOC="${HOME}/.pi/agent/pi-session-localize.js"
-
-if [ ! -f "$LOC" ]; then
-  echo "pi-here: error: cannot find ${LOC}; cannot determine the session directory, Pi was not started." >&2
-  exit 1
-fi
+# Distribution: put the shim on PATH, for example
+#   ln -s ~/.pi/agent/bin/pi-here /usr/local/bin/pi-here
 
 if ! command -v node >/dev/null 2>&1; then
   echo "pi-here: error: node not found; Pi was not started." >&2
   exit 1
 fi
 
-DIR="$(node "$LOC" session-dir)" || {
-  echo "pi-here: error: cannot determine the session directory; Pi was not started. Check SESSION_SUBDIR at the top of ${LOC}." >&2
-  exit 1
-}
-
-if [ -z "$DIR" ]; then
-  echo "pi-here: error: the session directory is empty; Pi was not started. Check SESSION_SUBDIR at the top of ${LOC}." >&2
-  exit 1
-fi
-
-node "$LOC" align
-rc=$?
-case "$rc" in
-  0) ;;
-  1)
-    echo "pi-here: warning: alignment did not fully complete; see the output above. Pi will still start, but older sessions may not be listed." >&2
-    ;;
-  *)
-    echo "pi-here: error: alignment failed; the session list may be empty. Fix the problems above, then run pi-here again." >&2
-    exit 1
-    ;;
-esac
-
-# Pi takes over the terminal in fullscreen mode and immediately covers the output above;
-# it returns above the main screen only after Pi exits.
-# So pause before every start, to give you a chance to read it. Non-terminal input (pipes,
-# script calls) does not wait, to avoid hanging.
-# Set PI_HERE_NO_PAUSE=1 to skip the pause.
-if [ -t 0 ] && [ -z "${PI_HERE_NO_PAUSE}" ]; then
-  printf 'pi-here: press Enter to start Pi (Ctrl-C to cancel): ' >&2
-  IFS= read -r _ || true
-fi
-
-exec pi --session-dir "$DIR" "$@"
+exec node "${HOME}/.pi/agent/pi-here.js" "$@"

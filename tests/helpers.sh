@@ -5,6 +5,7 @@ HERE=$(cd "$(dirname "$0")" && pwd -P)
 ROOT=$(cd "$HERE/.." && pwd -P)
 SCRIPT="$ROOT/lib/pi-session-localize.js"
 LAUNCHER="$ROOT/bin/pi-here"
+LAUNCHER_JS="$ROOT/lib/pi-here.js"
 
 PASS=0
 FAIL=0
@@ -49,6 +50,7 @@ case_setup() {
   FAKEHOME="$WORK/home"
   mkdir -p "$FAKEHOME/.pi/agent"
   cp "$SCRIPT" "$FAKEHOME/.pi/agent/pi-session-localize.js"
+  cp "$LAUNCHER_JS" "$FAKEHOME/.pi/agent/pi-here.js"
   STUBDIR="$WORK/stub"
   mkdir -p "$STUBDIR"
   # Stub pi: records its arguments in $PI_STUB_ARGS instead of starting Pi.

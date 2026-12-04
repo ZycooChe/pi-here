@@ -37,10 +37,12 @@ assert_empty "pi not started" "$PI_ARGS"
 assert_not_contains "fatal failure does not ask for Enter" "$ERR" "press Enter to start Pi"
 chmod 755 "$S"
 
-# d) Script missing: error, refuses to start
+# d) Script missing: error, refuses to start.
+# The launcher itself is present; only the script it drives is absent.
 case_setup
 EMPTYHOME="$WORK/emptyhome"
-mkdir -p "$EMPTYHOME"
+mkdir -p "$EMPTYHOME/.pi/agent"
+cp "$LAUNCHER_JS" "$EMPTYHOME/.pi/agent/pi-here.js"
 : >"$WORK/.pi-args"
 ( cd "$PROJ" && HOME="$EMPTYHOME" PATH="$STUBDIR:$PATH" PI_STUB_ARGS="$WORK/.pi-args" \
     sh "$LAUNCHER" ) >"$WORK/.stdout" 2>"$WORK/.stderr" </dev/null
