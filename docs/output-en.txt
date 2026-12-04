@@ -114,6 +114,7 @@
 
 5.4  无法恢复会话文件 ${sessionFileName} 的修改时间，${errorReason}。该会话在列表中的位置可能变化。
      Cannot restore the modification time of ${sessionFileName}: ${errorReason}. Its position in the session list may change.
+     注：对比阶段与迁移阶段共用这一句。
 
 
 6. 归属对齐：失败级（其后仍打汇总）

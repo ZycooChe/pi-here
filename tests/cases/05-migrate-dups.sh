@@ -68,8 +68,12 @@ assert_rc "content-diff/copy" 1
 # ---- No duplicate: migrate in and rewrite the tag ----
 build move
 new_session "$SRC/new.jsonl" "/old/place" m4
+# Old timestamp, so "the copy inherits the source mtime" is checkable.
+touch -t 202001010101.01 "$SRC/new.jsonl"
+src_mtime=$(stat -f '%m' "$SRC/new.jsonl")
 migrate_in
 assert_rc "migrate in" 0
+assert_eq "migrate keeps the source mtime" "$src_mtime" "$(stat -f '%m' "$DST/new.jsonl")"
 assert_count "migrate in" "Session files migrated" 1
 assert_eq "tag rewritten after migrate" "$(real_dir "$P")" "$(header_cwd "$DST/new.jsonl")"
 assert_no_file "move mode: source deleted" "$SRC/new.jsonl"
@@ -78,8 +82,11 @@ assert_count "migrate in" "Session files left in the central session directory" 
 # ---- Copy mode: every source file is kept ----
 build copymode
 new_session "$SRC/c1.jsonl" "/old/place" m5
+touch -t 202001010101.01 "$SRC/c1.jsonl"
+copy_mtime=$(stat -f '%m' "$SRC/c1.jsonl")
 migrate_in --copy
 assert_rc "copy mode" 0
+assert_eq "copy mode keeps the source mtime" "$copy_mtime" "$(stat -f '%m' "$DST/c1.jsonl")"
 assert_eq "copy mode: tag rewritten" "$(real_dir "$P")" "$(header_cwd "$DST/c1.jsonl")"
 assert_file "copy mode: source kept" "$SRC/c1.jsonl"
 assert_count "copy mode" "Session files left in the central session directory" 1
