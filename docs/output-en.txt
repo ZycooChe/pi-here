@@ -229,8 +229,8 @@
 12.2  已迁移会话文件 ${migratedSessionCount}
       Session files migrated ${migratedSessionCount}
 
-12.3  文件名相同、内容相同、归属标签相同会话文件 ${identicalSessionCount}
-      Same file name, same content, same ownership tag ${identicalSessionCount}
+12.3  文件名相同、内容相同、首行相同会话文件 ${identicalSessionCount}
+      Same file name, same content, same header ${identicalSessionCount}
 
 12.4  文件名相同、内容相同、首行不同会话文件 ${labelDiffSessionCount}
       Same file name, same content, different header ${labelDiffSessionCount}

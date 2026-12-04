@@ -25,13 +25,13 @@ src_hash=$(body_hash "$SRC/same.jsonl")
 
 migrate_in
 assert_rc "identical/move" 1
-assert_count "identical/move" "Same file name, same content, same ownership tag" 1
+assert_count "identical/move" "Same file name, same content, same header" 1
 assert_file "identical/move: source kept" "$SRC/same.jsonl"
 assert_eq "identical/move: target not overwritten" "$src_hash" "$(body_hash "$DST/same.jsonl")"
 
 migrate_in --copy
 assert_rc "identical/copy" 0
-assert_count "identical/copy" "Same file name, same content, same ownership tag" 1
+assert_count "identical/copy" "Same file name, same content, same header" 1
 
 # ---- Same name, same body, only the header differs ----
 build label
