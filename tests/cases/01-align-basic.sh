@@ -9,6 +9,10 @@ ANCHOR=$(real_dir "$PROJ")
 new_session "$S/stale.jsonl" "/old/place" s1
 new_session "$S/keep.jsonl" "$ANCHOR" s2
 
+# Give the stale file a known old timestamp so "mtime survives the rewrite" is checkable.
+touch -t 202001010101.01 "$S/stale.jsonl"
+mtime_before=$(stat -f '%m' "$S/stale.jsonl")
+
 body_before=$(body_hash "$S/stale.jsonl")
 
 run_script align
@@ -17,6 +21,10 @@ assert_count "first align" "Session files aligned" 1
 assert_count "first align" "Session files already aligned" 1
 assert_count "first align" "Session files that could not be aligned" 0
 assert_eq "ownership tag rewritten" "$ANCHOR" "$(header_cwd "$S/stale.jsonl")"
+
+# Rewriting the tag must not refresh the modification time, or the "most recently active"
+# ordering behind pi -c breaks.
+assert_eq "rewrite keeps the original mtime" "$mtime_before" "$(stat -f '%m' "$S/stale.jsonl")"
 assert_eq "body unchanged" "$body_before" "$(body_hash "$S/stale.jsonl")"
 assert_eq "already correct file untouched" "$ANCHOR" "$(header_cwd "$S/keep.jsonl")"
 assert_empty "align writes nothing to stdout" "$OUT"

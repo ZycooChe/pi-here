@@ -112,6 +112,9 @@
 5.3  写入会话文件 ${sessionFileName} 失败，${errorReason}。会话文件 ${sessionFileName} 未修改，临时文件 ${tempFilePath} 未删除。
      Cannot write session file ${sessionFileName}: ${errorReason}. Session file ${sessionFileName} is unchanged; temporary file ${tempFilePath} was not removed.
 
+5.4  无法恢复会话文件 ${sessionFileName} 的修改时间，${errorReason}。该会话在列表中的位置可能变化。
+     Cannot restore the modification time of ${sessionFileName}: ${errorReason}. Its position in the session list may change.
+
 
 6. 归属对齐：失败级（其后仍打汇总）
 -----------------------------------
