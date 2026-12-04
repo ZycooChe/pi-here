@@ -33,20 +33,20 @@ migrate_in --copy
 assert_rc "identical/copy" 0
 assert_count "identical/copy" "Same file name, same content, same ownership tag" 1
 
-# ---- Same name, same body, only the ownership tag differs ----
+# ---- Same name, same body, only the header differs ----
 build label
 new_session "$SRC/label.jsonl" "/old/place" m2
 new_session "$DST/label.jsonl" "$(real_dir "$P")" m2
 
 migrate_in
 assert_rc "label-diff/move" 1
-assert_count "label-diff/move" "Same file name, same content, different ownership tag" 1
+assert_count "label-diff/move" "Same file name, same content, different header" 1
 assert_file "label-diff/move: source kept" "$SRC/label.jsonl"
 assert_eq "label-diff/move: target tag unchanged" "$(real_dir "$P")" "$(header_cwd "$DST/label.jsonl")"
 
 migrate_in --copy
 assert_rc "label-diff/copy" 0
-assert_count "label-diff/copy" "Same file name, same content, different ownership tag" 1
+assert_count "label-diff/copy" "Same file name, same content, different header" 1
 
 # ---- Same name, different body ----
 build div

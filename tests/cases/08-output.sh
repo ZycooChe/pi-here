@@ -56,7 +56,7 @@ assert_contains "preview summary header" "$ERR" "pi-session-localize: preview: F
 
 for f in "Files scanned" "Session files migrated" \
          "Same file name, same content, same ownership tag" \
-         "Same file name, same content, different ownership tag" \
+         "Same file name, same content, different header" \
          "Same file name, different content" \
          "Files skipped" "Session files that could not be migrated" \
          "Session files left in the central session directory" \
