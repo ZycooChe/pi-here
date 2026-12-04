@@ -95,6 +95,8 @@
 
 4.2  ${sessionFileName} 不是会话文件。
      ${sessionFileName} is not a session file.
+     注：判定与 Pi 的发现路径一致——从文件开头逐行查找，跳过空行与无法解析的行，
+     以第一个能解析成 JSON 的行为准；该行必须是对象、type 为 "session"、且 id 为字符串。
 
 4.3  将对齐会话文件 ${sessionFileName}。
      Will align session file ${sessionFileName}.
