@@ -1,6 +1,6 @@
 # pi-here
 
-[English](README.md) | [简体中文](README.zh-hans.md) | [正體中文](README.zh-hant.md)
+[English](README.md) | [简体中文](docs/README.zh-hans.md) | [正體中文](docs/README.zh-hant.md)
 
 pi-here is a launcher for [Pi](https://github.com/badlogic/pi-mono). It stores session files for the working directory within that same directory, and aligns the ownership of these session files before each Pi launch to ensure they always point to the working directory path.
 

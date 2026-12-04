@@ -1,6 +1,6 @@
 # pi-here
 
-[English](README.md) | [简体中文](README.zh-hans.md) | [正體中文](README.zh-hant.md)
+[English](README.md) | [简体中文](docs/README.zh-hans.md) | [正體中文](docs/README.zh-hant.md)
 
 pi-here 是 [Pi](https://github.com/badlogic/pi-mono) 的启动器。它把工作目录的会话文件存储在工作目录
 内，并在每次启动 Pi 前对齐工作目录内会话文件的归属，使其始终指向工作目录路径。
