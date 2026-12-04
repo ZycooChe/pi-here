@@ -61,11 +61,11 @@
 2. 命令与开关
 -------------
 
-2.1  没有指定命令。可用命令：${commandListText}。
-     No command specified. Available commands: ${commandListText}.
+2.1  没有指定命令。运行 pi-session-localize --help 查看用法。
+     No command specified. Run pi-session-localize --help for usage.
 
-2.2  ${flagText} 不是可用命令。可用命令：${commandListText}。
-     "${flagText}" is not a command. Available commands: ${commandListText}.
+2.2  ${flagText} 不是可用命令。运行 pi-session-localize --help 查看用法。
+     "${flagText}" is not a command. Run pi-session-localize --help for usage.
 
 2.3  ${commandLabel} 不接受 ${flagText}。运行 pi-session-localize --help 查看用法。
      ${commandLabel} does not accept ${flagText}. Run pi-session-localize --help for usage.

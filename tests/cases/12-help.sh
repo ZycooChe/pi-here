@@ -48,6 +48,15 @@ run_script align -p
 assert_rc "short -p without a value" 2
 assert_contains "short -p named in the message" "$ERR" "-p requires a value."
 
+# Command errors point at the help text too.
+run_script
+assert_rc "no command" 2
+assert_contains "no command points at help" "$ERR" "No command specified. Run pi-session-localize --help for usage."
+run_script bogus
+assert_rc "unknown command" 2
+assert_contains "unknown command points at help" "$ERR" 'is not a command. Run pi-session-localize --help for usage.'
+assert_not_contains "command errors no longer list commands" "$ERR" "Available commands:"
+
 # A rejected flag points at the help text; a missing value already says what to fix.
 run_script align --copy
 assert_rc "rejected flag" 2
