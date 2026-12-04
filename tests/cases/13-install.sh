@@ -37,18 +37,15 @@ run_launcher "$PROJ"
 assert_rc "installed launcher" 0
 assert_contains "installed launcher passes the session directory" "$PI_ARGS" "--session-dir"
 
-# ---- running it twice changes nothing ----
-run_install
-assert_rc "second install" 0
-assert_contains "second install reports unchanged" "$OUT" "unchanged:"
-assert_not_contains "second install leaves no backup" "$OUT" "previous copy kept"
-
-# ---- a locally edited file is backed up before being replaced ----
+# ---- re-running replaces unconditionally, with no backups ----
 printf '# local edit\n' >>"$TARGET/.pi/agent/pi-here.js"
 run_install
-assert_rc "install over an edited file" 0
-assert_contains "edited file is backed up" "$OUT" "previous copy kept"
-assert_file "backup exists" "$TARGET/.pi/agent/pi-here.js.bak"
+assert_rc "reinstall" 0
+assert_contains "reinstall reports installed" "$OUT" "installed:"
+assert_not_contains "reinstall leaves no backup" "$OUT" "previous copy kept"
+assert_no_file "no backup file created" "$TARGET/.pi/agent/pi-here.js.bak"
+assert_eq "local edit overwritten" "true" \
+  "$(cmp -s "$ROOT/lib/pi-here.js" "$TARGET/.pi/agent/pi-here.js" && echo true || echo false)"
 
 # ---- uninstall removes the three files and nothing else ----
 printf 'keep me\n' >"$TARGET/.pi/agent/unrelated.txt"
@@ -58,7 +55,6 @@ assert_no_file "shim removed" "$TARGET/.pi/agent/bin/pi-here"
 assert_no_file "launcher removed" "$TARGET/.pi/agent/pi-here.js"
 assert_no_file "script removed" "$TARGET/.pi/agent/pi-session-localize.js"
 assert_file "unrelated file kept" "$TARGET/.pi/agent/unrelated.txt"
-assert_file "backup kept" "$TARGET/.pi/agent/pi-here.js.bak"
 
 # ---- uninstall twice is harmless ----
 run_install --uninstall

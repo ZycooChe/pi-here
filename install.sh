@@ -11,12 +11,9 @@
 #   ~/.pi/agent/pi-here.js              launcher
 #   ~/.pi/agent/pi-session-localize.js  alignment and migration script
 #
+# Existing files are replaced without asking, so re-running the installer is how you upgrade.
 # Nothing else is touched. PATH is not modified: add ~/.pi/agent/bin to PATH yourself, or
 # symlink ~/.pi/agent/bin/pi-here into a directory that is already on PATH.
-#
-# Existing files are only replaced when their content differs; in that case the old copy is
-# kept next to it as <name>.bak. A symlink at a destination (for example into a working copy)
-# is removed first and replaced by a real file.
 
 set -u
 
@@ -38,21 +35,9 @@ install_one() {
   [ -f "$src" ] || die "missing source file: $src"
   mkdir -p "$(dirname "$dest")" || die "cannot create $(dirname "$dest")"
 
-  if [ -L "$dest" ]; then
-    say "replacing symlink: $dest"
-    rm -f "$dest" || die "cannot remove symlink $dest"
-  elif [ -f "$dest" ]; then
-    if cmp -s "$src" "$dest"; then
-      say "unchanged: $dest"
-      return 0
-    fi
-    cp -p "$dest" "${dest}.bak" || die "cannot back up $dest"
-    say "replacing (previous copy kept as $(basename "$dest").bak): $dest"
-  else
-    say "installing: $dest"
-  fi
-
+  rm -f "$dest" || die "cannot replace $dest"
   cp "$src" "$dest" || die "cannot write $dest"
+  say "installed: $dest"
 }
 
 uninstall_one() {
@@ -75,7 +60,7 @@ case "${1:-}" in
     uninstall_one "${AGENT}/pi-here.js"
     uninstall_one "${AGENT}/pi-session-localize.js"
     say ""
-    say "Left in place: ${AGENT} (project sessions and any .bak copies)"
+    say "Left in place: ${AGENT} (project sessions and everything else)"
     exit 0
     ;;
   "")
