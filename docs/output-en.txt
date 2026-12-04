@@ -67,8 +67,8 @@
 2.2  ${flagText} 不是可用命令。可用命令：${commandListText}。
      "${flagText}" is not a command. Available commands: ${commandListText}.
 
-2.3  ${commandLabel} 不接受 ${flagText}。
-     ${commandLabel} does not accept ${flagText}.
+2.3  ${commandLabel} 不接受 ${flagText}。运行 pi-session-localize --help 查看用法。
+     ${commandLabel} does not accept ${flagText}. Run pi-session-localize --help for usage.
 
 2.4  ${flagText} 缺少取值。
      ${flagText} requires a value.

@@ -47,3 +47,10 @@ assert_contains "short -n previews" "$ERR" "preview:"
 run_script align -p
 assert_rc "short -p without a value" 2
 assert_contains "short -p named in the message" "$ERR" "-p requires a value."
+
+# A rejected flag points at the help text; a missing value already says what to fix.
+run_script align --copy
+assert_rc "rejected flag" 2
+assert_contains "rejected flag points at help" "$ERR" "Run pi-session-localize --help for usage."
+run_script align -p
+assert_not_contains "missing value needs no help pointer" "$ERR" "for usage."
