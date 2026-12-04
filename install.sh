@@ -59,8 +59,6 @@ case "${1:-}" in
     uninstall_one "${AGENT}/bin/pi-here"
     uninstall_one "${AGENT}/pi-here.js"
     uninstall_one "${AGENT}/pi-session-localize.js"
-    say ""
-    say "Left in place: ${AGENT} (project sessions and everything else)"
     exit 0
     ;;
   "")

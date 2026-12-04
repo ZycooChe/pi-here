@@ -60,6 +60,7 @@ assert_file "unrelated file kept" "$TARGET/.pi/agent/unrelated.txt"
 run_install --uninstall
 assert_rc "second uninstall" 0
 assert_contains "second uninstall reports not installed" "$OUT" "not installed:"
+assert_not_contains "uninstall prints nothing about what is kept" "$OUT" "Left in place"
 
 # ---- unknown option ----
 run_install --nope
